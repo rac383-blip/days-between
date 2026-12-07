@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Days Between</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, compact utility
+   IDEA: a small desk card you nudge around
+   PICTURE: the widget itself; the count is the one large thing
+   COLOUR and TYPE: white card, muted slate-blue accent, soft greys; Inter
+   LAYOUT: grip bar, two boxes side by side, result row */
+:root{color-scheme:light dark;--bg:light-dark(#f1f2f4,#121518);--card:light-dark(#fff,#1c2026);--ink:light-dark(#1d2329,#e6e9ed);--mut:light-dark(#7a838c,#8b949d);--ac:light-dark(#5b7183,#93a9bb);--acs:light-dark(#eef2f5,#262c33);--line:light-dark(#e2e5e9,#30363e);--err:light-dark(#b8475a,#e48a98)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 Inter,system-ui,sans-serif;overflow:hidden}
+#w{position:fixed;left:24px;top:24px;width:min(296px,calc(100vw - 16px));background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px -10px rgba(20,30,40,.25),0 1px 3px rgba(20,30,40,.06)}
+#grip{display:flex;justify-content:center;align-items:center;height:18px;cursor:grab;user-select:none;touch-action:none;border-radius:12px 12px 0 0}
+#grip.on{cursor:grabbing}
+#grip:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
+#grip span{width:28px;height:4px;border-radius:2px;background:var(--line)}
+#grip:hover span{background:var(--mut)}
+.body{padding:2px 12px 12px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.f{position:relative}
+.f input{width:100%;height:36px;font:500 14px/1 Inter,system-ui,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:0 30px 0 9px}
+.f input::placeholder{color:var(--mut);font-weight:400}
+.f input:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 18%,transparent)}
+.f input.bad{border-color:var(--err)}
+.t{position:absolute;top:50%;right:6px;transform:translateY(-50%);width:20px;height:20px;padding:0;border:0;border-radius:5px;background:var(--acs);color:var(--ac);font:700 11px/1 Inter,system-ui,sans-serif;cursor:pointer}
+.t:hover{background:var(--ac);color:var(--card)}
+.t:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.hint{font-size:11.5px;height:16px;margin:3px 2px 0;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hint.bad{color:var(--err)}
+.res{display:flex;flex-direction:column;margin-top:6px;padding-top:10px;border-top:1px solid var(--line)}
+.top{display:flex;align-items:flex-start;gap:8px}
+.big{display:flex;align-items:baseline;gap:5px;margin:-3px auto -3px -5px;padding:3px 5px;border:0;background:none;color:inherit;font:inherit;text-align:left;border-radius:7px;cursor:pointer}
+.big:hover{background:var(--acs)}
+.big:focus-visible{outline:2px solid var(--ac);outline-offset:0}
+.big:disabled{cursor:default;background:none}
+#w{user-select:none;-webkit-user-select:none}
+#w input{user-select:text;-webkit-user-select:text}
+#n{font-size:26px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#u{font-size:13px;color:var(--mut);font-weight:500}
+#s{font-size:11.5px;color:var(--mut);margin-top:5px;font-variant-numeric:tabular-nums;min-height:16px}
+.btn{height:26px;min-width:26px;padding:0 7px;display:inline-grid;place-items:center;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--mut);font:600 12px/1 Inter,system-ui,sans-serif;cursor:pointer}
+.btn:hover{color:var(--ink);border-color:var(--mut)}
+.btn[aria-pressed=true]{background:var(--acs);color:var(--ac);border-color:var(--ac)}
+.btn:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.btn svg{width:13px;height:13px}
+[hidden]{display:none!important}
+#grip{position:relative;height:22px}
+.hb{position:absolute;top:3px;width:20px;height:18px;padding:0;display:grid;place-items:center;border:0;border-radius:5px;background:transparent;color:var(--mut);cursor:pointer}
+.hb:hover{background:var(--acs);color:var(--ink)}
+.hb:focus-visible{outline:2px solid var(--ac);outline-offset:0}
+.hb svg{width:12px;height:12px}
+#min{right:6px}#pin{right:28px}
+#p{position:fixed;left:24px;top:24px;display:inline-flex;align-items:center;height:30px;background:var(--card);border:1px solid var(--line);border-radius:9px;box-shadow:0 6px 16px -8px rgba(20,30,40,.3),0 1px 2px rgba(20,30,40,.06)}
+.pg{width:22px;align-self:stretch;cursor:grab;touch-action:none;background:radial-gradient(circle,var(--mut) 1px,transparent 1.5px) 7px 50%/4px 4px no-repeat,radial-gradient(circle,var(--mut) 1px,transparent 1.5px) 11px 50%/4px 4px no-repeat,radial-gradient(circle,var(--mut) 1px,transparent 1.5px) 7px calc(50% - 4px)/4px 4px no-repeat,radial-gradient(circle,var(--mut) 1px,transparent 1.5px) 11px calc(50% - 4px)/4px 4px no-repeat,radial-gradient(circle,var(--mut) 1px,transparent 1.5px) 7px calc(50% + 4px)/4px 4px no-repeat,radial-gradient(circle,var(--mut) 1px,transparent 1.5px) 11px calc(50% + 4px)/4px 4px no-repeat}
+#pb{height:100%;border:0;background:none;padding:0 11px 0 2px;color:var(--ink);font:600 13px/1 Inter,system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;gap:6px;border-radius:0 9px 9px 0}
+#pb:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
+#pn{color:var(--ac);font-weight:700;font-variant-numeric:tabular-nums}
+html.app body{overflow:hidden}
+html.app #w,html.app #p{position:fixed;inset:0!important;width:auto;height:auto;box-shadow:none}
+html.app #w{display:flex;flex-direction:column}
+html.app #w{overflow:hidden}
+html.app #grip,html.app .row{flex:none}
+html.app .body{flex:1;display:flex;flex-direction:column;min-height:0}
+html.app .res{min-height:0;overflow:hidden}
+html.app .res{flex:1;justify-content:safe center}
+html.app #n{font-size:clamp(26px,min(11vw,20vh),88px)}
+html.app #u{font-size:clamp(13px,min(4vw,7vh),22px)}
+html.app #p{display:flex}
+html.app #pb{flex:1;justify-content:center;padding-left:0}
+html.app #grip,html.app .pg{app-region:drag;-webkit-app-region:drag;cursor:default}
+html.app #grip button,html.app #pb{app-region:no-drag;-webkit-app-region:no-drag}
+html.float,html.float body{background:transparent}
+/* a dark color-scheme makes the browser paint an opaque backdrop behind the page, so when pinned the
+   page reports light and sets its own dark colors */
+html.float:root{color-scheme:light;--bg:#f1f2f4;--card:#fff;--ink:#1d2329;--mut:#7a838c;--ac:#5b7183;--acs:#eef2f5;--line:#e2e5e9;--err:#b8475a}
+html.float.dk:root{--bg:#121518;--card:#1c2026;--ink:#e6e9ed;--mut:#8b949d;--ac:#93a9bb;--acs:#262c33;--line:#30363e;--err:#e48a98}
+html.float #w,html.float #p{opacity:var(--opv,1);transition:opacity .2s}
+html.float.solid #w,html.float.solid #p{opacity:1}
+@media(prefers-reduced-motion:reduce){html.float #w,html.float #p{transition:none}}
+#opr{position:absolute;top:50%;right:52px;transform:translateY(-50%);width:54px;height:14px;margin:0;padding:0;background:transparent;-webkit-appearance:none;appearance:none;cursor:pointer;opacity:.5;app-region:no-drag;-webkit-app-region:no-drag}
+#opr:hover,#opr:focus-visible,#opr:active{opacity:1;outline:none}
+#opr::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:var(--line)}
+#opr::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;margin-top:-3.5px;border-radius:50%;background:var(--mut);border:0}
+#opr::-moz-range-track{height:3px;border-radius:2px;background:var(--line)}
+#opr::-moz-range-thumb{width:10px;height:10px;border-radius:50%;background:var(--mut);border:0}
+#opr:disabled{opacity:.2;cursor:default}
+#n.empty{color:var(--line)}
+html.app:not(.float) body{background:var(--card)}
+html.app:not(.float) #w{border:0;border-radius:0}
+html.app:not(.float) #grip{height:30px;border-radius:0}
+html.app:not(.float) #grip>span{display:none}
+html.app:not(.float) .hb{top:8px}
+html.app:not(.float) #pin{color:var(--ac);background:var(--acs)}
+#pin[aria-pressed=true]{color:var(--card);background:var(--ac)}
+#pin[aria-pressed=true]:hover{opacity:.85}
+html.app:not(.float) #p{border:0;border-radius:0;padding-left:70px}
+html.app:not(.float) .pg{display:none}
+</style>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["overlay"]}</script>
+</head><body>
+<div id="w" role="dialog" aria-label="Days between two dates">
+  <div id="grip" tabindex="0" title="Drag to move" aria-label="Move widget (arrow keys)"><span></span>
+    <input type="range" id="opr" min="25" max="100" step="1" value="100" aria-label="Opacity">
+    <button class="hb" id="pin" hidden title="Float above other windows" aria-label="Float above other windows"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.5 13.5 6l-2.2 1-2.6 2.6.3 2.9-1.2 1.2L3.3 9.2l1.2-1.2 2.9.3L10 5.7z"/><path d="M5.5 10.5 2.5 13.5"/></svg></button>
+    <button class="hb" id="min" title="Minimize" aria-label="Minimize to a small tab"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8h8"/></svg></button>
+  </div>
+  <div class="body">
+    <div class="row">
+      <div><div class="f"><input id="a" autocomplete="off" spellcheck="false" placeholder="Start" aria-label="Start date"><button class="t" data-for="a" title="Today" aria-label="Fill start with today">T</button></div><div class="hint" id="ha"></div></div>
+      <div><div class="f"><input id="b" autocomplete="off" spellcheck="false" placeholder="End" aria-label="End date"><button class="t" data-for="b" title="Today" aria-label="Fill end with today">T</button></div><div class="hint" id="hb"></div></div>
+    </div>
+    <div class="res" aria-live="polite">
+      <div class="top"><button class="big" id="big" disabled title="Click to switch days / weeks / months / years"><span id="n">—</span><span id="u">days</span></button>
+      <button class="btn" id="inc" aria-pressed="false" title="Count both start and end day">+1</button>
+      <button class="btn" id="copy" title="Copy number" aria-label="Copy number"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg></button></div>
+      <div id="s"></div>
+    </div>
+  </div>
+</div>
+<div id="p" hidden><span class="pg" title="Drag to move"></span><button id="pb" title="Expand" aria-label="Expand days widget"><span id="pl">Days</span> <span id="pn"></span></button></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+//P{
+const MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+const DAY=864e5;
+const today=()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())};
+const curY=()=>new Date().getFullYear();
+const yr=y=>{if(y>=100)return y;const c=curY()%100;return y<=c+10?2000+y:1900+y};
+const mk=(y,m,d)=>{if(!(m>=1&&m<=12&&d>=1&&d<=31))return null;y=yr(y);const t=Date.UTC(y,m-1,d);const D=new Date(t);return D.getUTCFullYear()===y&&D.getUTCMonth()===m-1&&D.getUTCDate()===d?t:null};
+function parse(raw){
+  let s=String(raw).trim().toLowerCase().replace(/,/g,' ').replace(/\s+/g,' ');
+  if(!s)return null;
+  s=s.replace(/^(\d{4}-\d{1,2}-\d{1,2})t.*$/,'$1');
+  let m;
+  if(m=s.match(/^(t|today|now|yesterday|tomorrow)\s*(?:([+-])\s*(\d+)\s*d?)?$/)){
+    let t=today()+({yesterday:-1,tomorrow:1}[m[1]]||0)*DAY;
+    if(m[2])t+=(m[2]==='-'?-1:1)*(+m[3])*DAY;return t}
+  if(m=s.match(/^(\d{4})[-\/. ](\d{1,2})[-\/. ](\d{1,2})$/))return mk(+m[1],+m[2],+m[3]);
+  if(m=s.match(/^(\d{1,2})\s?[-\/.]\s?(\d{1,2})(?:\s?[-\/.]\s?(\d{2}|\d{4}))?$/)||s.match(/^(\d{1,2}) (\d{1,2}) (\d{2}|\d{4})$/)){
+    const a=+m[1],b=+m[2],y=m[3]?+m[3]:curY();
+    return a>12&&b<=12?mk(y,b,a):mk(y,a,b)}
+  if(/^\d{8}$/.test(s)){const r=/^(19|20)/.test(s)?mk(+s.slice(0,4),+s.slice(4,6),+s.slice(6)):null;return r??mk(+s.slice(4),+s.slice(0,2),+s.slice(2,4))}
+  if(/^\d{6}$/.test(s))return mk(+s.slice(4),+s.slice(0,2),+s.slice(2,4));
+  const words=s.replace(/(\d+)(st|nd|rd|th)\b/g,'$1').split(/[\s\-\/.]+/).filter(Boolean);
+  let mo=null;const nums=[];
+  for(const w of words){
+    if(/^\d+$/.test(w)){nums.push(w);continue}
+    const i=MON.indexOf(w.slice(0,3));
+    if(i>=0&&mo===null&&/^[a-z]+$/.test(w))mo=i+1;
+    else if(!/^(mon|tue|wed|thu|fri|sat|sun|of|the)/.test(w))return null}
+  if(!mo||!nums.length||nums.length>2)return null;
+  let y=null,d=null;
+  for(const n of nums){
+    if(n.length===4&&y===null)y=+n;
+    else if(d===null&&n.length<=2)d=+n;
+    else if(y===null&&n.length===2)y=+n;
+    else return null}
+  if(d===null)return null;
+  return mk(y??curY(),mo,d)}
+function addM(a,k){const A=new Date(a),t=A.getUTCMonth()+k,y=A.getUTCFullYear()+Math.floor(t/12),mo=((t%12)+12)%12,last=new Date(Date.UTC(y,mo+1,0)).getUTCDate();return Date.UTC(y,mo,Math.min(A.getUTCDate(),last))}
+function frac(a,b,step){const A=new Date(a),B=new Date(b);let k=Math.floor(((B.getUTCFullYear()-A.getUTCFullYear())*12+B.getUTCMonth()-A.getUTCMonth())/step)+1;
+  while(k>0&&addM(a,k*step)>b)k--;const s=addM(a,k*step),e=addM(a,(k+1)*step);return k+(b-s)/(e-s)}
+function ymd(a,b){const A=new Date(a),B=new Date(b),Ay=A.getUTCFullYear(),Am=A.getUTCMonth(),Ad=A.getUTCDate();
+  const at=k=>{const y=Ay+Math.floor((Am+k)/12),mo=(Am+k)%12,last=new Date(Date.UTC(y,mo+1,0)).getUTCDate();return Date.UTC(y,mo,Math.min(Ad,last))};
+  let k=(B.getUTCFullYear()-Ay)*12+(B.getUTCMonth()-Am);if(B.getUTCDate()<Ad)k--;while(k>0&&at(k)>b)k--;
+  const d=Math.round((b-at(k))/DAY),y=Math.floor(k/12),m=k%12;
+  return {k,d,txt:[y?y+' yr':'',m?m+' mo':'',d||(!y&&!m)?d+' d':''].filter(Boolean).join(' ')}}
+//P}
+const fmt=t=>new Date(t).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+const MODES=[['days','day',0],['weeks','week',1],['months','month',1],['years','year',2]];let mode=0,vals=null;
+const A=$('a'),B=$('b'),N=$('n'),U=$('u'),S=$('s'),inc=$('inc'),W=$('w'),G=$('grip'),C=$('copy'),P=$('p'),PG=P.querySelector('.pg'),PN=$('pn'),PIN=$('pin'),root=document.documentElement;
+let st={};try{st=JSON.parse(localStorage.getItem('daysBetween')||'{}')||{}}catch(e){}
+const save=()=>{try{localStorage.setItem('daysBetween',JSON.stringify(st))}catch(e){}};
+const on=()=>inc.getAttribute('aria-pressed')==='true';
+let D=null,app=false;
+function hint(el,inp,t){const v=inp.value.trim(),bad=!!v&&t==null;el.className='hint'+(bad?' bad':'');inp.classList.toggle('bad',bad);
+  el.textContent=!v?'':bad?"Can't read that":fmt(t)}
+function calc(){
+  const a=parse(A.value),b=parse(B.value);
+  hint($('ha'),A,a);hint($('hb'),B,b);
+  st.a=A.value;st.b=B.value;st.inc=on();save();
+  N.classList.toggle('empty',a==null||b==null);
+  if(a==null||b==null){vals=null;render();S.textContent='';return}
+  const raw=Math.round((b-a)/DAY),d=Math.abs(raw)+(on()?1:0);
+  const lo=Math.min(a,b),hi=Math.max(a,b)+(on()?DAY:0);
+  vals=[d,d/7,frac(lo,hi,1),frac(lo,hi,12)];render();
+  const w=Math.floor(d/7),r=d%7,parts=[];
+  if(w)parts.push(`${w} wk ${r} d`);
+  if(Math.abs(raw)>=28){const c=ymd(Math.min(a,b),Math.max(a,b));if(c.k>=12)parts.push(`${c.k.toLocaleString('en-US')} mo ${c.d} d`);parts.push(c.txt)}
+  if(raw<0)parts.push('end before start');
+  if(!parts.length&&raw===0)parts.push('same day');
+  S.textContent=parts.join(' · ');if(st.min)fit()}
+function render(){const [pl,sg,dec]=MODES[mode];$('big').disabled=!vals;$('pl').textContent=pl[0].toUpperCase()+pl.slice(1);
+  if(!vals){N.textContent='—';U.textContent=pl;PN.textContent=''}
+  else{const v=Math.round(vals[mode]*10**dec)/10**dec;N.textContent=v.toLocaleString('en-US',{maximumFractionDigits:dec});U.textContent=v===1?sg:pl;PN.textContent=N.textContent}
+  if(st.min)fit()}
+$('big').addEventListener('click',()=>{if(!vals)return;mode=(mode+1)%MODES.length;render()});
+const pad=n=>String(n).padStart(2,'0');
+document.querySelectorAll('.t').forEach(btn=>btn.addEventListener('click',()=>{
+  const d=new Date(),inp=$(btn.dataset.for);inp.value=`${pad(d.getMonth()+1)}/${pad(d.getDate())}/${d.getFullYear()}`;calc();inp.focus()}));
+[A,B].forEach(i=>{i.addEventListener('input',calc);i.addEventListener('keydown',e=>{if(e.key==='Escape'){i.value='';calc()}})});
+inc.addEventListener('click',()=>{inc.setAttribute('aria-pressed',String(!on()));calc()});
+const ICON=C.innerHTML;
+C.addEventListener('click',async()=>{const v=N.textContent.replace(/,/g,'');if(v==='—')return;
+  try{await navigator.clipboard.writeText(v);C.textContent='✓'}catch(e){C.textContent='!'}
+  setTimeout(()=>C.innerHTML=ICON,1000)});
+/* app window size: the widget stretches to fill it; minimized it shrinks to the tab */
+const DEF={w:300,h:190};
+async function resizeTo(w,h){w=Math.round(w);h=Math.round(h);
+  try{const r=await D.window.place({pin:'top_left',width:w,height:h});if(Math.abs(r.width-w)<3&&Math.abs(r.height-h)<3)return}catch(e){}
+  try{const b=await D.window.getBounds();await D.window.setBounds({x:b.x,y:b.y,width:w,height:h})}catch(e){}}
+function pillSize(){P.style.cssText+=';width:max-content;right:auto;bottom:auto;height:30px';const r=P.getBoundingClientRect();
+  P.style.width=P.style.right=P.style.bottom=P.style.height='';return {w:Math.ceil(r.width)+2,h:30}}
+let fitT=0;
+function fit(){if(!app)return;clearTimeout(fitT);fitT=setTimeout(()=>{const s=st.min?pillSize():(st.size||DEF);resizeTo(s.w,s.h)},40)}
+function refit(){fit();setTimeout(fit,500);setTimeout(fit,1500)}
+let rsT=0;
+function onResize(){if(st.min||!app)return;clearTimeout(rsT);rsT=setTimeout(()=>{if(st.min)return;st.size={w:innerWidth,h:innerHeight};save()},250)}
+/* minimize / expand */
+function setMin(v){clearTimeout(rsT);setTimeout(()=>{if(app)appMenu()},0);st.min=v;save();W.hidden=v;P.hidden=!v;if(!app)place(st.x??24,st.y??24);else fit();(v?$('pb'):$('min')).focus({preventScroll:true})}
+$('min').addEventListener('click',()=>setMin(true));
+$('pb').addEventListener('click',()=>{if(moved)return;setMin(false)});
+/* dragging inside a browser page (the installed app drags its window instead) */
+const cur=()=>st.min?P:W;
+function place(x,y){const r=cur().getBoundingClientRect();x=Math.max(0,Math.min(x,innerWidth-r.width));y=Math.max(0,Math.min(y,innerHeight-r.height));
+  for(const el of [W,P]){el.style.left=x+'px';el.style.top=y+'px'}st.x=x;st.y=y}
+let ox=0,oy=0,sx=0,sy=0,drag=false,moved=false;
+function grab(h){
+  h.addEventListener('pointerdown',e=>{if(app||e.button!==0||e.target.closest('#grip button,#grip input'))return;drag=true;moved=false;h.classList.add('on');try{h.setPointerCapture(e.pointerId)}catch(_){}
+    const r=cur().getBoundingClientRect();ox=e.clientX-r.left;oy=e.clientY-r.top;sx=e.clientX;sy=e.clientY;e.preventDefault()});
+  h.addEventListener('pointermove',e=>{if(!drag)return;if(Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)>3)moved=true;place(e.clientX-ox,e.clientY-oy)});
+  const end=()=>{if(!drag)return;drag=false;h.classList.remove('on');save();setTimeout(()=>moved=false,0)};
+  h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end)}
+grab(G);grab(PG);
+G.addEventListener('keydown',e=>{if(app)return;const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!k)return;e.preventDefault();
+  const r=W.getBoundingClientRect(),s=e.shiftKey?50:10;place(r.left+k[0]*s,r.top+k[1]*s);save()});
+addEventListener('resize',()=>{if(app){onResize();return}const r=cur().getBoundingClientRect();place(r.left,r.top)});
+/* installed desktop app: float above other windows */
+const FLOAT={frame:false,dragHeight:0,transparent:true,alwaysOnTop:true,hasShadow:false,resizable:true,minWidth:90,minHeight:30};
+const BASE={titleBarStyle:'hiddenInset',trafficLightPosition:{x:10,y:9},dragHeight:6,resizable:true,minWidth:90,minHeight:30};
+/* setOptions reloads the page only when the options change; the guard stops any reload loop */
+async function opts(o){const k=JSON.stringify(o);let g={};try{g=JSON.parse(localStorage.getItem('daysBetweenOpt')||'{}')||{}}catch(e){}
+  if(g.k===k&&Date.now()-g.t<8000)return {reloading:false};
+  try{localStorage.setItem('daysBetweenOpt',JSON.stringify({k,t:Date.now()}))}catch(e){}
+  try{return await D.window.setOptions(o)}catch(e){console.error(e);if('dragHeight' in o){const {dragHeight,...rest}=o;return opts(rest)}return null}}
+async function float(){
+  const r=await opts(FLOAT);if(r?.reloading)return;
+  try{const g=await D.window.getOptions();if(g.applied?.transparent){root.classList.add('float');setPin(true)}}catch(e){}
+  syncOp();await restorePos();
+  D.window.setVisibleOnAllWorkspaces(true,{visibleOnFullScreen:true}).catch(()=>{});
+  appMenu();refit()}
+function refit(){fit();setTimeout(fit,400);setTimeout(fit,1500)}
+function drawIcon(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+  const rr=(X,Y,w,h,r,f)=>{x.beginPath();x.roundRect(X,Y,w,h,r);x.fillStyle=f;x.fill()};
+  rr(8,8,240,240,56,'#5b7183');rr(50,64,156,138,20,'#ffffff');rr(50,64,156,38,[20,20,0,0],'#dbe3ea');
+  rr(86,46,14,34,7,'#2f3d49');rr(156,46,14,34,7,'#2f3d49');
+  x.fillStyle='#2f3d49';x.font='700 66px Inter, system-ui, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('31',128,154);
+  return c.toDataURL('image/png')}
+const mq=matchMedia('(prefers-color-scheme: dark)');
+function themeSync(){const t=root.getAttribute('data-theme');root.classList.toggle('dk',t==='dark'||t==='light'?t==='dark':mq.matches)}
+mq.addEventListener?.('change',themeSync);new MutationObserver(themeSync).observe(root,{attributes:true,attributeFilter:['data-theme']});themeSync();
+const OPR=$('opr');
+function setOp(v){v=Math.max(25,Math.min(100,Math.round(+v)||100));st.op=v;save();root.style.setProperty('--opv',v/100);OPR.value=v;
+  OPR.title=OPR.disabled?'Opacity: pin it on top to make it see-through':`Opacity ${v}% (double-click for solid)`}
+function syncOp(){OPR.disabled=!floating();setOp(st.op??100)}
+OPR.addEventListener('input',()=>setOp(OPR.value));
+OPR.addEventListener('dblclick',()=>setOp(100));
+/* solid while in use (mouse over it, or typing a date); the slider previews the see-through level */
+let hov=false,onSl=false,adj=false;
+function solidSync(){const typing=document.hasFocus()&&document.activeElement?.tagName==='INPUT'&&document.activeElement.type==='text';
+  root.classList.toggle('solid',(hov||typing)&&!onSl&&!adj)}
+root.addEventListener('mouseenter',()=>{hov=true;solidSync()});
+root.addEventListener('mouseleave',()=>{hov=false;onSl=false;solidSync()});
+root.addEventListener('mousemove',()=>{if(!hov){hov=true;solidSync()}},{passive:true});
+OPR.addEventListener('mouseenter',()=>{onSl=true;solidSync()});
+OPR.addEventListener('mouseleave',()=>{onSl=false;solidSync()});
+OPR.addEventListener('pointerdown',()=>{adj=true;solidSync()});
+addEventListener('pointerup',()=>{if(adj){adj=false;solidSync()}});
+document.addEventListener('focusin',solidSync);document.addEventListener('focusout',()=>setTimeout(solidSync,0));
+addEventListener('blur',()=>{hov=false;solidSync()});addEventListener('focus',solidSync);
+/* remember where the window sits, pinned and unpinned, and put it back there */
+let posReady=false;
+async function restorePos(){posReady=false;const p=st[floating()?'pinB':'freeB'];
+  if(p){try{const b=await D.window.getBounds();await D.window.setBounds({x:p.x,y:p.y,width:b.width,height:b.height})}catch(e){}}
+  posReady=true}
+setInterval(async()=>{if(!app||!posReady)return;try{const b=await D.window.getBounds(),k=floating()?'pinB':'freeB';
+  if(!st[k]||st[k].x!==b.x||st[k].y!==b.y){st[k]={x:b.x,y:b.y};save()}}catch(e){}},800);
+async function pinOff(){posReady=false;st.noFloat=true;save();root.classList.remove('float');setPin(false);syncOp();const r=await opts(BASE);if(!r?.reloading){await restorePos();refit()}appMenu()}
+function setPin(on){PIN.hidden=false;PIN.setAttribute('aria-pressed',String(on));PIN.title=on?'Unpin (stop floating on top)':'Float above other windows';PIN.setAttribute('aria-label',PIN.title)}
+async function pinOn(){posReady=false;st.noFloat=false;save();try{const m=await D.permissions.request(['overlay']);if(m.overlay==='granted')float()
+  else if(m.overlay==='denied')D.permissions.manage().catch(()=>{})}catch(e){console.error(e)}}
+PIN.addEventListener('click',()=>floating()?pinOff():pinOn());
+/* the same commands from a right-click menu and the Mac menu bar */
+const floating=()=>root.classList.contains('float');
+const cmds=()=>[{label:'Float on Top',type:'checkbox',checked:floating(),click:()=>floating()?pinOff():pinOn()},
+  {label:st.min?'Expand':'Minimize to Tab',click:()=>setMin(!st.min)},
+  {label:'Make Solid (100% opacity)',enabled:floating(),click:()=>setOp(100)},
+  {label:'Show Days',click:()=>{mode=0;render()}}];
+addEventListener('contextmenu',e=>{if(!app||e.target.closest('input'))return;e.preventDefault();D.Menu.popup(cmds()).catch(()=>{})});
+function appMenu(){D.Menu.setApplicationMenu([{role:'editMenu'},{label:'Widget',submenu:cmds()}]).catch(()=>{})}
+(async()=>{
+  try{D=await window.claude?.use?.('desktop')}catch(e){}
+  if(!D?.window||!D.permissions)return;
+  app=true;root.classList.add('app');
+  D.app.dock.setIcon(drawIcon()).catch(()=>{});
+  appMenu();
+  const s=await D.permissions.state('overlay').catch(()=>'unavailable');
+  if(s==='granted'&&!st.noFloat){float();return}
+  if(s==='prompt'||s==='denied'||s==='granted')setPin(false);
+  const r=await opts(BASE);if(r?.reloading)return;
+  syncOp();await restorePos();refit()
+})();
+syncOp();
+A.value=st.a||'';B.value=st.b||'';inc.setAttribute('aria-pressed',String(!!st.inc));
+W.hidden=!!st.min;P.hidden=!st.min;
+if(typeof st.x==='number')place(st.x,st.y);
+calc();
+}
+</script>
+</body></html>
